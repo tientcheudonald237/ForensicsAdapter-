@@ -4,6 +4,9 @@ eval pretained model.
 import numpy as np
 import random
 import yaml
+import csv
+import json
+from pathlib import Path
 from tqdm import tqdm
 from trainer.metrics.utils import get_test_metrics
 import torch
@@ -26,6 +29,7 @@ parser.add_argument('--weights_path', type=str,
                     #ds_ _2024-12-22-15-55-57 FFIW 83 71  WDF auc: 0.8351 video_auc: 0.8747 DF10  video_auc: 0.98225  auc: 0.961988821
                     #ds_ _2024-12-26-16-47-41  WDF 85 86   DF10 0.95505  video_auc: 0.97841
                     default='/data/cuixinjie/DsClip_L_V2/logs/ds_ _2024-09-25-14-26-04/test/avg/ckpt_best.pth')  #
+parser.add_argument('--output_dir', type=str, default='logs/baseline_pilot/final_test')
 #parser.add_argument("--lmdb", action='store_true', default=False)
 args = parser.parse_args()
 
@@ -119,7 +123,8 @@ def test_epoch(model, test_data_loaders):
         # info for each dataset
         tqdm.write(f"dataset: {key}")
         for k, v in metric_one_dataset.items():
-            tqdm.write(f"{k}: {v}")
+            if k not in ('pred', 'label'):
+                tqdm.write(f"{k}: {v}")
 
     return metrics_all_datasets
 
@@ -162,24 +167,30 @@ def main():
                mlp_out_dim=config['mlp_out_dim'],
                head_num=config['head_num'],
                device=config['device'])
-    epoch = 0
-    #weights_paths = [
-    #                 '/data/cuixinjie/DsClip_L_V2/logs/ds_ _2024-09-25-14-26-04/test/avg/ckpt_best.pth',
-    #                ]
+    ckpt = torch.load(weights_path, map_location=device)
+    model.load_state_dict(ckpt, strict=True)
+    model.to(device)
+    print(f'===> Load {weights_path} done!')
 
-    try:
-        epoch = int(weights_path.split('/')[-1].split('.')[0].split('_')[2])
-    except:
-        epoch = 0
-        ckpt = torch.load(weights_path, map_location=device)
-        model.load_state_dict(ckpt, strict=False)
-        model.to(device)
-
-        print(f'===> Load {weights_path} done!')
-
-        # start testing
-        best_metric = test_epoch(model, test_data_loaders)
-        print('===> Test Done!')
+    results = test_epoch(model, test_data_loaders)
+    output_dir = Path(args.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    summary = {}
+    for dataset_name, values in results.items():
+        summary[dataset_name] = {
+            key: float(value) for key, value in values.items()
+            if key not in ('pred', 'label')
+        }
+        names = test_data_loaders[dataset_name].dataset.data_dict['image']
+        with (output_dir / f'{dataset_name}_predictions.csv').open(
+            'w', newline='', encoding='utf-8'
+        ) as file:
+            writer = csv.writer(file)
+            writer.writerow(('image', 'label', 'fake_probability'))
+            writer.writerows(zip(names, values['label'], values['pred']))
+    (output_dir / 'metrics.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
+    (output_dir / 'config.yaml').write_text(yaml.safe_dump(config), encoding='utf-8')
+    print(f'===> Test results saved in {output_dir}')
 
 if __name__ == '__main__':
     main()

@@ -1,5 +1,6 @@
 from sklearn import metrics
 import numpy as np
+import os
 
 
 def parse_metric_for_print(metric_dict):
@@ -38,12 +39,7 @@ def get_test_metrics(y_pred, y_true, img_names):
         for item in np.transpose(np.stack((image, pred, label)), (1, 0)):
 
             s = item[0]
-            if '\\' in s:
-                parts = s.split('\\')
-            else:
-                parts = s.split('/')
-            a = parts[-2]
-            b = parts[-1]
+            a = os.path.dirname(s.replace('\\', '/'))
 
             if a not in result_dict:
                 result_dict[a] = []

@@ -305,9 +305,10 @@ class Trainer(object):
     def get_respect_acc(self, prob, label):
         pred = np.where(prob > 0.5, 1, 0)
         judge = (pred == label)
-        zero_num = len(label) - np.count_nonzero(label)
-        acc_fake = np.count_nonzero(judge[zero_num:]) / len(judge[zero_num:])
-        acc_real = np.count_nonzero(judge[:zero_num]) / len(judge[:zero_num])
+        real = label == 0
+        fake = label == 1
+        acc_fake = np.mean(judge[fake])
+        acc_real = np.mean(judge[real])
         return acc_real, acc_fake
 
     def test_one_dataset(self, data_loader):
@@ -345,6 +346,7 @@ class Trainer(object):
         return test_recorder_loss, np.array(prediction_lists), np.array(label_lists)
 
     def save_best(self, epoch, iteration, step, losses_one_dataset_recorder, key, metric_one_dataset):
+        phase = self.config.get('evaluation_split', 'test')
         best_metric = self.best_metrics_all_time[key].get(self.metric_scoring,
                                                           float('-inf') if self.metric_scoring != 'eer' else float(
                                                               'inf'))
@@ -358,13 +360,13 @@ class Trainer(object):
                 self.best_metrics_all_time[key]['dataset_dict'] = metric_one_dataset['dataset_dict']
             # Save checkpoint, feature, and metrics if specified in config
             if self.config['save_ckpt'] and key not in FFpp_pool:
-                self.save_ckpt('test', key, f"{epoch}+{iteration}")
-            self.save_metrics('test', metric_one_dataset, key)
+                self.save_ckpt(phase, key, f"{epoch}+{iteration}")
+            self.save_metrics(phase, metric_one_dataset, key)
         if losses_one_dataset_recorder is not None:
             # info for each dataset
             loss_str = f"dataset: {key}    step: {step}    "
             for k, v in losses_one_dataset_recorder.items():
-                writer = self.get_writer('test', key, k)
+                writer = self.get_writer(phase, key, k)
                 v_avg = v.average()
                 if v_avg == None:
                     print(f'{k} is not calculated')
@@ -380,7 +382,7 @@ class Trainer(object):
                 continue
             metric_str += f"testing-metric, {k}: {v}    "
             # tensorboard-2. metric
-            writer = self.get_writer('test', key, k)
+            writer = self.get_writer(phase, key, k)
             writer.add_scalar(f'test_metrics/{k}', v, global_step=step)
         if 'pred' in metric_one_dataset:
             acc_real, acc_fake = self.get_respect_acc(metric_one_dataset['pred'], metric_one_dataset['label'])
@@ -403,7 +405,7 @@ class Trainer(object):
         for key in keys:
             # save the testing data_dict
             data_dict = test_data_loaders[key].dataset.data_dict
-            self.save_data_dict('test', data_dict, key)
+            self.save_data_dict(self.config.get('evaluation_split', 'test'), data_dict, key)
 
             # compute loss for each dataset
             #losses_one_dataset_recorder, predictions_nps, label_nps, feature_nps = self.test_one_dataset(

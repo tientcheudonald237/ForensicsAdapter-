@@ -1,12 +1,12 @@
 # log dir 
-log_dir: './logs'
+log_dir: './logs/baseline_pilot'
 #log_dir: /data/cuixinjie/DsClip_V2/log
 lmdb: False
 mode: train
 dry_run: false
 model_name: 'ds'
 inter: 'none'
-task_target: " "
+task_target: "ffpp_c23_10pct_8frames_seed1020"
 save_avg: True
 #queue_size: 2048
 #random_k: 256
@@ -36,13 +36,14 @@ test_dataset: [FaceForensics++]
 #test_dataset: [FF-F2F]
 
 #dataset_json_folder: '/media/ouc/新加卷/DS_CLIP_V2/dataset/dataset_json'
-dataset_json_folder: '/mnt/d/datasets/ffpp_c23_index'
+dataset_json_folder: './logs/baseline_pilot/index'
+evaluation_split: val
 
 compression: c23  # compression-level for videos
 train_batchSize: 4   # training batch size // 16
 test_batchSize: 4   # test batch size // 128
 workers: 2   # number of data loading workers // 8
-frame_num: {'train': 32, 'test': 32}   # number of frames to use per video in training and testing
+frame_num: {'train': 8, 'val': 8, 'test': 8}
 resolution: 256   # resolution of output image to network
 with_mask: true   # whether to include mask information in the input
 with_xray: true
@@ -118,8 +119,8 @@ optimizer:
 
 # training config
 lr_scheduler: null   # learning rate scheduler
-nEpochs: 60   # number of epochs to train for
-start_epoch: 0    # manual epoch number (useful for restarts)
+nEpochs: 5
+start_epoch: 1
 save_epoch: 2   # interval epochs for saving models
 rec_iter: 100   # interval iterations for recording
 #logdir: /media/ouc/新加卷/DS_CLIP_V2/log  # folder to output images and logs

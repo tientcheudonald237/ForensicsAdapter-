@@ -79,7 +79,7 @@ def prepare_testing_data(config):
         config['test_dataset'] = test_name  # specify the current test dataset
         test_set = DeepfakeAbstractBaseDataset(
             config=config,
-            mode='test',
+            mode=config.get('evaluation_split', 'test'),
         )
         test_data_loader = \
             torch.utils.data.DataLoader(

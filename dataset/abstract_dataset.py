@@ -95,12 +95,12 @@ class DeepfakeAbstractBaseDataset(data.Dataset):
                 tmp_image, tmp_label = self.collect_img_and_label_for_one_dataset(one_data)
                 image_list.extend(tmp_image)
                 label_list.extend(tmp_label)
-        elif mode == 'test':
+        elif mode in ('val', 'test'):
             one_data = config['test_dataset']
             # Test dataset should be evaluated separately. So collect only one dataset each time
             image_list, label_list = self.collect_img_and_label_for_one_dataset(one_data)
         else:
-            raise NotImplementedError('Only train and test modes are supported.')
+            raise NotImplementedError('Only train, val and test modes are supported.')
 
         assert len(image_list) != 0 and len(label_list) != 0, f"Collect nothing for {mode} mode!"
         self.image_list, self.label_list = image_list, label_list
